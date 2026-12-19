@@ -1,0 +1,47 @@
+{
+  "rows": 1752000,
+  "homes": 100,
+  "first_timestamp": "2025-01-01T00:00:00+08:00",
+  "last_timestamp": "2025-12-31T23:30:00+08:00",
+  "interval_minutes": 30,
+  "features": [
+    "meter_id",
+    "region",
+    "timestamp",
+    "kwh"
+  ],
+  "missing_share": {
+    "meter_id": 0.0,
+    "region": 0.0,
+    "timestamp": 0.0,
+    "kwh": 0.0
+  },
+  "negative_kwh_rows": 0,
+  "duplicate_rows": 0,
+  "kwh_per_reading": {
+    "count": 1752000.0,
+    "mean": 0.2717,
+    "std": 0.1462,
+    "min": 0.0374,
+    "25%": 0.1625,
+    "50%": 0.238,
+    "75%": 0.3487,
+    "max": 2.3243
+  },
+  "mean_daily_kwh_per_home": 13.039,
+  "mean_daily_kwh_by_region": {
+    "Peninsular": 13.215,
+    "Sabah": 12.596,
+    "Sarawak": 13.301
+  },
+  "direct_identifiers": [
+    "meter_id"
+  ],
+  "quasi_identifiers": [
+    "region",
+    "timestamp (with load pattern)"
+  ],
+  "sensitive_attributes": [
+    "kwh series (reveals occupancy and routines)"
+  ]
+}

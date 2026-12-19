@@ -1,0 +1,3 @@
+PASS  Wrong key cannot open any home store  (100/100 refused)
+PASS  No raw meter ID outside key_vault  (0 matches)
+PASS  Every day partition has 48 non-negative readings  (0 bad partitions)

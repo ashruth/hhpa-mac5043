@@ -1,0 +1,11 @@
+# Synthetic Malaysian household generator settings
+seed: 42
+n_homes: 100
+year: 2025
+# Region labels used for per-region fairness reporting; equal split is a design choice
+regions: [Peninsular, Sabah, Sarawak]
+# DOSM sources (CC BY 4.0)
+dosm_electricity_csv: https://storage.data.gov.my/energy/electricity_consumption.csv
+dosm_sector: local_domestic          # note: DOSM domestic includes public lighting
+# Households in Malaysia, 2025 (preliminary), DOSM Special Report: Living Quarters Malaysia (23 Apr 2026)
+households_2025: 9330900

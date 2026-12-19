@@ -1,0 +1,13 @@
+# secrets and keys: never committed
+.env
+*.key
+secrets/
+# local databases and raw data
+data/raw/
+data/processed/
+data/homes/
+*.db
+# environment
+.venv/
+__pycache__/
+*.pyc

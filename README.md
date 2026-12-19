@@ -36,4 +36,4 @@ The HMAC pseudonymisation key and the database key are created on first run and 
 DOSM electricity consumption: CC BY 4.0. REFIT: CC BY 4.0. No real personal data are used.
 
 ## AI-assistance declaration
-Code in this repository was drafted with Claude (Anthropic) and reviewed, run and tested by the student, who can explain every line.
+Code in this repository was drafted with Claude (Anthropic) and reviewed, run and tested by me.

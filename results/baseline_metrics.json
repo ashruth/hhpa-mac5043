@@ -7,12 +7,12 @@
   "test_windows": 6100,
   "model_parameters": 20528,
   "epochs": 3,
-  "test_rmse_kwh": 0.0556,
-  "test_mae_kwh": 0.0394,
-  "train_seconds": 12.3,
-  "total_seconds": 20.0,
-  "max_365_day_query_seconds": 0.12,
-  "python": "3.12.10",
-  "torch": "2.16.0+cpu",
-  "machine": "Windows-11-10.0.26300-SP0"
+  "test_rmse_kwh": 0.0563,
+  "test_mae_kwh": 0.0404,
+  "train_seconds": 6.8,
+  "total_seconds": 9.7,
+  "max_365_day_query_seconds": 0.026,
+  "python": "3.12.3",
+  "torch": "2.16.0+cu132",
+  "machine": "Linux-6.18.44-fc-v5796-aarch64-with-glibc2.39"
 }

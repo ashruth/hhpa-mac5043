@@ -26,13 +26,13 @@
     "25%": 0.1625,
     "50%": 0.238,
     "75%": 0.3487,
-    "max": 2.3243
+    "max": 2.3245
   },
-  "mean_daily_kwh_per_home": 13.039,
+  "mean_daily_kwh_per_home": 13.04,
   "mean_daily_kwh_by_region": {
-    "Peninsular": 13.215,
-    "Sabah": 12.596,
-    "Sarawak": 13.301
+    "Peninsular": 13.216,
+    "Sabah": 12.597,
+    "Sarawak": 13.302
   },
   "direct_identifiers": [
     "meter_id"

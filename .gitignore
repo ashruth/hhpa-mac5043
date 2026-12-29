@@ -11,3 +11,6 @@ data/homes/
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+# model weights are rebuilt by runs.py
+results/models/

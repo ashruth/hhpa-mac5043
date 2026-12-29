@@ -12,8 +12,8 @@ from pathlib import Path
 import sqlcipher3
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from common import ROOT, get_secret  # noqa: E402
-from home_store import HOMES_DIR, list_partitions  # noqa: E402
+from common import ROOT  # noqa: E402
+from home_store import HOMES_DIR, connect, list_partitions  # noqa: E402
 
 results = []
 homes = sorted(HOMES_DIR.glob("*.db"))
@@ -34,8 +34,7 @@ results.append(("Wrong key cannot open any home store", bad == 0, f"{len(homes) 
 # 2 and 3
 leaks, wrong_days = 0, 0
 for p in homes:
-    c = sqlcipher3.connect(str(p))
-    c.execute(f"PRAGMA key = \"x'{get_secret('db_key')}'\"")
+    c = connect(p.stem)
     for t in list_partitions(c):
         rows = c.execute(f"SELECT household_pid, kwh FROM {t}").fetchall()
         leaks += sum(1 for pid, _ in rows if pid.startswith("MTR-"))

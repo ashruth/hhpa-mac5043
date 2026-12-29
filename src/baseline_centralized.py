@@ -13,15 +13,12 @@ import torch
 from torch import nn
 
 from common import ROOT, load_config, set_seed
-from home_store import HOMES_DIR, read_range
+from home_store import HOMES_DIR, connect, read_range
 from model import LoadLSTM, count_parameters
-import sqlcipher3
-from common import get_secret
 
 
 def load_home(path, year: int) -> np.ndarray:
-    conn = sqlcipher3.connect(str(path))
-    conn.execute(f"PRAGMA key = \"x'{get_secret('db_key')}'\"")
+    conn = connect(path.stem)
     t0 = time.perf_counter()
     rows = read_range(conn, f"{year}-01-01", f"{year}-12-31")
     elapsed = time.perf_counter() - t0

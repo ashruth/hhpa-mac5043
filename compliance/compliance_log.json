@@ -1,0 +1,173 @@
+{
+ "rmse": 0.06720253080129623,
+ "tests": [
+  {
+   "id": "FR1",
+   "law": "PDPA s. 11; GDPR Art. 5(1)(d)",
+   "test": "Every day table holds 48 readings",
+   "outcome": "PASS",
+   "evidence": "0 incomplete of 36500",
+   "action": "None"
+  },
+  {
+   "id": "FR2",
+   "law": "-",
+   "test": "365-day query within 1 s",
+   "outcome": "PASS",
+   "evidence": "17520 rows in 0.030 s",
+   "action": "None"
+  },
+  {
+   "id": "CON",
+   "law": "PDPA ss. 6, 7; GDPR Art. 6(1)(a)",
+   "test": "Every enrolled home has a consent record",
+   "outcome": "PASS",
+   "evidence": "99 active, 1 withdrawn during the run",
+   "action": "None"
+  },
+  {
+   "id": "WDR",
+   "law": "PDPA s. 38; GDPR Art. 7(3)",
+   "test": "Home that withdraws joins no later round",
+   "outcome": "PASS",
+   "evidence": "last ledger round 40, withdrawn after 40",
+   "action": "None"
+  },
+  {
+   "id": "PR1",
+   "law": "PDPA s. 8; GDPR Art. 5(1)(c)",
+   "test": "Outgoing messages are only model-shaped integer arrays",
+   "outcome": "PASS",
+   "evidence": "16/16 messages of 20,528 values",
+   "action": "None"
+  },
+  {
+   "id": "PR4",
+   "law": "PDPA s. 9; GDPR Art. 32",
+   "test": "Single updates are masked and only the sum decodes",
+   "outcome": "PASS",
+   "evidence": "max |corr| 0.013, sum error 4.1e-06",
+   "action": "None"
+  },
+  {
+   "id": "PR2a",
+   "law": "PDPA s. 9; GDPR Art. 32",
+   "test": "Wrong key and other homes' keys are refused",
+   "outcome": "PASS",
+   "evidence": "100/100 wrong keys refused, 0/90 cross-openings",
+   "action": "None"
+  },
+  {
+   "id": "PR2b",
+   "law": "PDPA s. 9; GDPR Art. 32",
+   "test": "No raw meter ID in day tables or in the raw file bytes",
+   "outcome": "PASS",
+   "evidence": "0 in tables, 0 files",
+   "action": "None"
+  },
+  {
+   "id": "PR3",
+   "law": "GDPR Art. 25; PDPA s. 9",
+   "test": "No home passes its yearly cap of 10",
+   "outcome": "PASS",
+   "evidence": "max epsilon 9.991",
+   "action": "None"
+  },
+  {
+   "id": "FR5",
+   "law": "GDPR Art. 25",
+   "test": "A home whose budget is spent refuses the next round",
+   "outcome": "PASS",
+   "evidence": "round 101 would cost 10.043",
+   "action": "None"
+  },
+  {
+   "id": "FR4a",
+   "law": "GDPR Art. 5(2)",
+   "test": "One ledger row per round, joined or not",
+   "outcome": "PASS",
+   "evidence": "9940 rows for 100 homes",
+   "action": "None"
+  },
+  {
+   "id": "FR4b",
+   "law": "GDPR Art. 5(2)",
+   "test": "Audit log is append-only and tampering is detected",
+   "outcome": "PASS",
+   "evidence": "100 entries verified, update blocked, forced change detected",
+   "action": "None"
+  },
+  {
+   "id": "FR6a",
+   "law": "PDPA s. 8; GDPR Art. 5(1)(b)",
+   "test": "Groups below 10 homes are refused",
+   "outcome": "PASS",
+   "evidence": "9/9 refused, repeated homes not counted",
+   "action": "None"
+  },
+  {
+   "id": "FR6b",
+   "law": "PDPA s. 8; GDPR Art. 25",
+   "test": "Two overlapping releases cannot isolate one home (size rule)",
+   "outcome": "FAIL",
+   "evidence": "home 11 recovered to 4e-07 kWh by subtraction",
+   "action": "Fixed, non-overlapping groups added"
+  },
+  {
+   "id": "FR6c",
+   "law": "PDPA s. 8; GDPR Art. 25",
+   "test": "Same attack after the fix (fixed-group rule)",
+   "outcome": "PASS",
+   "evidence": "3/3 overlapping requests refused, 10 fixed groups released",
+   "action": "None"
+  },
+  {
+   "id": "PR8",
+   "law": "PDPA ss. 12, 43A; GDPR Arts. 15, 20",
+   "test": "Household can export all its readings",
+   "outcome": "PASS",
+   "evidence": "17,520 of 17,520 rows",
+   "action": "None"
+  },
+  {
+   "id": "PR5a",
+   "law": "PDPA s. 10; GDPR Art. 17",
+   "test": "Erasure removes readings and key link, and stops training",
+   "outcome": "PASS",
+   "evidence": "365 day tables dropped in 0.16 s, 100 ledger rows kept",
+   "action": "Past effect on the model stays, bounded by epsilon"
+  },
+  {
+   "id": "PR5b",
+   "law": "PDPA s. 10; GDPR Art. 5(1)(e)",
+   "test": "Retention job leaves nothing older than 13 months",
+   "outcome": "PASS",
+   "evidence": "run as of 2026-07-31, 17,820 day tables dropped, 0 left, 7.7 s",
+   "action": "None"
+  },
+  {
+   "id": "PR7",
+   "law": "PDPA s. 12B; GDPR Arts. 33, 34",
+   "test": "Breach drill lists affected homes within 1 hour",
+   "outcome": "PASS",
+   "evidence": "37 homes in 0.000 s; under 1,000, so notify only if significant harm is likely",
+   "action": "None"
+  },
+  {
+   "id": "PR6",
+   "law": "GDPR Art. 32(1)(d); PDPA s. 9",
+   "test": "Membership attack AUC at most 0.55 at epsilon 10",
+   "outcome": "PASS",
+   "evidence": "highest mean AUC of four attacks 0.518",
+   "action": "None"
+  },
+  {
+   "id": "NFR4",
+   "law": "GDPR Art. 5(2)",
+   "test": "Same seed and settings give the same model",
+   "outcome": "PASS",
+   "evidence": "two 10-round runs are bit-identical",
+   "action": "None"
+  }
+ ]
+}

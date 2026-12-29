@@ -1,31 +1,48 @@
 """Encrypted home-node store (SQLite + SQLCipher), one table partition per day.
 
-Each home has its own database file in data/homes/. The database key and the
-HMAC pseudonymisation key come from the OS keystore (see common.get_secret).
+Each home has its own database file in data/homes/ and its own keys: one HMAC key
+for the pseudonym and one database key, both derived per home (common.derive_key).
 """
+import csv
+import datetime as dt
 import hashlib
 import hmac
-from pathlib import Path
 
 import sqlcipher3
 
-from common import ROOT, get_secret
+from common import ROOT, derive_key
 
 HOMES_DIR = ROOT / "data" / "homes"
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS household (household_pid TEXT PRIMARY KEY, region TEXT);
+CREATE TABLE IF NOT EXISTS key_vault (meter_id TEXT PRIMARY KEY, household_pid TEXT);
+CREATE TABLE IF NOT EXISTS consent (purpose TEXT PRIMARY KEY, notice_version TEXT, given_at TEXT, withdrawn_at TEXT);
+CREATE TABLE IF NOT EXISTS privacy_ledger (round_no INTEGER PRIMARY KEY, selected INTEGER, sigma REAL,
+    sample_rate REAL, delta REAL, eps_outsider REAL, eps_coordinator REAL);
+CREATE TABLE IF NOT EXISTS request_log (kind TEXT, requested_at TEXT, done_at TEXT, detail TEXT);
+"""
+
+
+def now() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
 
 def pseudonym(meter_id: str) -> str:
-    key = get_secret("hmac_key").encode()
+    key = bytes.fromhex(derive_key("hmac", meter_id))
     return hmac.new(key, meter_id.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def open_file(path, key_hex: str):
+    conn = sqlcipher3.connect(str(path))
+    conn.execute("PRAGMA cipher_log_level = NONE")
+    conn.execute(f"PRAGMA key = \"x'{key_hex}'\"")
+    return conn
 
 
 def connect(home_pid: str):
     HOMES_DIR.mkdir(parents=True, exist_ok=True)
-    conn = sqlcipher3.connect(str(HOMES_DIR / f"{home_pid}.db"))
-    db_key = get_secret("db_key")
-    conn.execute(f"PRAGMA key = \"x'{db_key}'\"")
-    conn.execute("CREATE TABLE IF NOT EXISTS household (household_pid TEXT PRIMARY KEY, region TEXT)")
-    conn.execute("CREATE TABLE IF NOT EXISTS key_vault (meter_id TEXT PRIMARY KEY, household_pid TEXT)")
+    conn = open_file(HOMES_DIR / f"{home_pid}.db", derive_key("db", home_pid))
+    conn.executescript(SCHEMA)
     return conn
 
 
@@ -56,12 +73,47 @@ def read_range(conn, start: str, end: str):
     return conn.execute(sql + " ORDER BY reading_date, slot").fetchall()
 
 
+def has_consent(conn, purpose: str = "load_forecasting") -> bool:
+    row = conn.execute("SELECT withdrawn_at FROM consent WHERE purpose=?", (purpose,)).fetchone()
+    return row is not None and row[0] is None
+
+
+def withdraw_consent(conn, purpose: str = "load_forecasting") -> None:
+    conn.execute("UPDATE consent SET withdrawn_at=? WHERE purpose=?", (now(), purpose))
+    conn.commit()
+
+
 def drop_before(conn, cutoff: str) -> int:
     """Retention: drop whole day partitions older than cutoff (PR5). Returns count dropped."""
-    dropped = 0
-    for p in list_partitions(conn):
-        if p < partition_name(cutoff):
-            conn.execute(f"DROP TABLE {p}")
-            dropped += 1
+    old = [p for p in list_partitions(conn) if p < partition_name(cutoff)]
+    for p in old:
+        conn.execute(f"DROP TABLE {p}")
     conn.commit()
-    return dropped
+    return len(old)
+
+
+def export_csv(conn, path) -> int:
+    """Access and portability (PR8): write every stored reading to CSV. Returns rows written."""
+    rows = read_range(conn, "0000-00-00", "9999-99-99")
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["reading_date", "slot", "kwh"])
+        w.writerows(rows)
+    return len(rows)
+
+
+def erase(conn) -> int:
+    """Erasure (PR5): drop all readings, the meter link and the consent. The ledger is kept.
+
+    VACUUM rewrites the file so that the dropped pages are not left behind.
+    """
+    parts = list_partitions(conn)
+    start = now()
+    for p in parts:
+        conn.execute(f"DROP TABLE {p}")
+    for t in ("key_vault", "household", "consent"):
+        conn.execute(f"DELETE FROM {t}")
+    conn.execute("INSERT INTO request_log VALUES ('erasure', ?, ?, ?)", (start, now(), f"{len(parts)} partitions dropped"))
+    conn.commit()
+    conn.execute("VACUUM")
+    return len(parts)

@@ -1,0 +1,5 @@
+Setup,RMSE,Yearly ε
+Without noise,0.0620 ± 0.0013,none
+"Full pipeline, ε = 10",0.0675 ± 0.0009,9.99
+Without masking,0.0675 ± 0.0009,9.99
+"Without ledger, 200 rounds",0.0651 ± 0.0016,14.60

@@ -3,13 +3,14 @@
 Meter IDs are replaced with keyed HMAC-SHA256 pseudonyms at ingestion. The
 meter_id to pseudonym link is kept only in the home's own key_vault table.
 """
+import shutil
 import time
 
 import pandas as pd
 import pandera.pandas as pa
 
 from common import ROOT, load_config
-from home_store import connect, pseudonym, write_day
+from home_store import HOMES_DIR, connect, now, pseudonym, write_day
 
 SCHEMA = pa.DataFrameSchema({
     "meter_id": pa.Column(str, pa.Check.str_matches(r"^MTR-\d{4}$")),
@@ -24,6 +25,7 @@ def main() -> None:
     df = pd.read_csv(ROOT / "data" / "raw" / "synthetic_readings.csv")
     SCHEMA.validate(df, lazy=True)
     df["date"] = df["timestamp"].str[:10]
+    shutil.rmtree(HOMES_DIR, ignore_errors=True)      # start clean: stores from an older version use other keys
     t0 = time.time()
     flagged_days = 0
     for meter_id, g in df.groupby("meter_id"):
@@ -31,6 +33,7 @@ def main() -> None:
         conn = connect(pid)
         conn.execute("INSERT OR REPLACE INTO household VALUES (?,?)", (pid, g["region"].iloc[0]))
         conn.execute("INSERT OR REPLACE INTO key_vault VALUES (?,?)", (meter_id, pid))
+        conn.execute("INSERT OR REPLACE INTO consent VALUES ('load_forecasting', 'v1', ?, NULL)", (now(),))
         for date_str, day in g.groupby("date"):
             missing = day["kwh"].isna().mean()
             if len(day) != 48 or missing > 0.05:

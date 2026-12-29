@@ -17,6 +17,12 @@ import requests
 from common import ROOT, load_config, set_seed
 
 
+def dosm_snapshot() -> pd.Series:
+    """Monthly kWh per household committed with the repository (values printed by the Assignment 2 run)."""
+    df = pd.read_csv(ROOT / "data" / "dosm_targets_2025.csv")
+    return pd.Series(df["kwh_per_household"].to_numpy(float), index=df["month"].to_numpy(int))
+
+
 def dosm_monthly_kwh_per_household(cfg: dict) -> pd.Series:
     resp = requests.get(cfg["dosm_electricity_csv"], timeout=60)
     resp.raise_for_status()
@@ -43,44 +49,53 @@ def daily_shape(rng: np.random.Generator) -> np.ndarray:
     return shape / shape.mean()
 
 
+def generate(n_homes: int, seed: int, target: pd.Series, year: int = 2025, clean: bool = False) -> np.ndarray:
+    """Return synthetic load, kWh, with shape (homes, 365, 48). Same seed, same homes.
+
+    clean=True returns the expected load without the random part: the best forecast anyone could make.
+    """
+    rng = np.random.default_rng(seed)
+    days = pd.date_range(f"{year}-01-01", f"{year}-12-31", freq="D")
+    months = days.month.to_numpy()
+    scales = rng.lognormal(mean=0.0, sigma=0.35, size=n_homes)
+    scales = scales / scales.mean()
+    out = np.empty((n_homes, len(days), 48))
+    ideal = np.empty_like(out)
+    for h in range(n_homes):
+        shape = daily_shape(rng)
+        weekend_lift = 1.0 + rng.uniform(0.05, 0.20)
+        for i, d in enumerate(days):
+            factor = weekend_lift if d.day_of_week >= 5 else 1.0
+            out[h, i] = shape * factor * rng.lognormal(0, 0.10) * rng.lognormal(0, 0.15, size=48)
+            ideal[h, i] = shape * factor * np.exp((0.10 ** 2 + 0.15 ** 2) / 2)
+        # scale each month so this home's total equals its share of the DOSM target
+        for m in range(1, 13):
+            idx = months == m
+            k = target[m] * scales[h] / out[h, idx].sum()
+            out[h, idx] *= k
+            ideal[h, idx] *= k
+    return np.round(ideal if clean else out, 4)
+
+
 def main() -> None:
     cfg = load_config("generator.yaml")
     set_seed(cfg["seed"])
-    rng = np.random.default_rng(cfg["seed"])
-    target = dosm_monthly_kwh_per_household(cfg)
-
-    days = pd.date_range(f"{cfg['year']}-01-01", f"{cfg['year']}-12-31", freq="D")
+    refresh = "--download" in sys.argv
+    target = dosm_monthly_kwh_per_household(cfg) if refresh else dosm_snapshot()
+    n, year = cfg["n_homes"], cfg["year"]
+    load = generate(n, cfg["seed"], target, year)
+    days = pd.date_range(f"{year}-01-01", f"{year}-12-31", freq="D")
     slots = pd.timedelta_range(0, periods=48, freq="30min")
-    regions = np.array(cfg["regions"])[np.arange(cfg["n_homes"]) % len(cfg["regions"])]
-    scales = rng.lognormal(mean=0.0, sigma=0.35, size=cfg["n_homes"])
-    scales = scales / scales.mean()
-
-    frames = []
-    for h in range(cfg["n_homes"]):
-        shape = daily_shape(rng)
-        weekend_lift = 1.0 + rng.uniform(0.05, 0.20)
-        loads = []
-        for d in days:
-            factor = weekend_lift if d.dayofweek >= 5 else 1.0
-            day = shape * factor * rng.lognormal(0, 0.10) * rng.lognormal(0, 0.15, size=48)
-            loads.append(day)
-        loads = np.concatenate(loads)
-        ts = np.repeat(days.values, 48) + np.tile(slots.values, len(days))
-        month = pd.DatetimeIndex(ts).month
-        # scale each month so this home's total equals its share of the DOSM target
-        for m in range(1, 13):
-            idx = month == m
-            loads[idx] *= target[m] * scales[h] / loads[idx].sum()
-        frames.append(pd.DataFrame({
-            "meter_id": f"MTR-{h + 1:04d}",
-            "region": regions[h],
-            "timestamp": pd.DatetimeIndex(ts).strftime("%Y-%m-%dT%H:%M:%S+08:00"),
-            "kwh": np.round(loads, 4),
-        }))
-    out = pd.concat(frames, ignore_index=True)
+    stamps = pd.DatetimeIndex(np.repeat(days.values, 48) + np.tile(slots.values, len(days)))
+    stamps = stamps.strftime("%Y-%m-%dT%H:%M:%S+08:00")
+    regions = np.array(cfg["regions"])[np.arange(n) % len(cfg["regions"])]
+    out = pd.concat([pd.DataFrame({"meter_id": f"MTR-{h + 1:04d}", "region": regions[h],
+                                   "timestamp": stamps, "kwh": load[h].ravel()}) for h in range(n)],
+                    ignore_index=True)
     path = ROOT / "data" / "raw" / "synthetic_readings.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(path, index=False)
-    print(f"Wrote {len(out):,} readings for {cfg['n_homes']} homes to {path}")
+    print(f"Wrote {len(out):,} readings for {n} homes to {path}")
     print("DOSM target kWh per household per month:", target.round(1).to_dict())
 
 

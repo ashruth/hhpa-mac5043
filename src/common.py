@@ -1,7 +1,10 @@
 """Shared helpers: config loading, seeding and key access."""
+import hashlib
+import hmac
 import os
 import random
 import secrets
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +29,7 @@ def set_seed(seed: int) -> None:
         pass
 
 
+@lru_cache(maxsize=None)
 def get_secret(name: str) -> str:
     """Return a secret from the OS keystore (Windows Credential Manager on Windows).
 
@@ -52,3 +56,13 @@ def get_secret(name: str) -> str:
     if not value:
         raise RuntimeError(f"No OS keystore found and environment variable {env_name} is not set")
     return value
+
+
+def derive_key(purpose: str, home: str) -> str:
+    """256-bit key for one home and one purpose, derived from the master secret (task WP4 4.4).
+
+    Only the simulation holds a master secret, because one machine plays every home.
+    A real gateway would create its own random keys and share them with nobody.
+    """
+    master = get_secret(f"{purpose}_key").encode()
+    return hmac.new(master, f"{purpose}|{home}".encode(), hashlib.sha256).hexdigest()
